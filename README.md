@@ -7,16 +7,16 @@ strategies built into the layout itself.
 
 Unlike most Sankey libraries, `flex-sankey` does not hide the layout behind a
 single entry point. Each stage of the pipeline is a separate function that can
-be tuned, inspected, or replaced between steps — which is what makes it
-possible to do things like reuse one diagram's node ordering to seed another's,
-or merge a horizontal and a vertical layout into one hybrid figure. The package
+be tuned, inspected, or replaced between steps. That is what makes it possible
+to do things like reuse one diagram's node ordering to seed another's, or merge
+a horizontal and a vertical layout into one hybrid figure. The package
 has **no runtime dependencies** and runs unchanged in Node.js and the browser.
 
 Four pieces do the substantive work:
 
 - **Crossing reduction by local search.** Minimising link crossings is
   NP-complete, so stage 3 sweeps each layer into the order suggested by its
-  neighbour — by median or barycentre — then refines with pairwise swaps
+  neighbour, by median or barycentre, then refines with pairwise swaps
   accepted under a **simulated-annealing** rule, so the search can climb out of
   local minima instead of stalling in them. Because the stage is a replaceable
   function, the same problem can instead be [solved to proven
@@ -59,7 +59,7 @@ is not itself a Bézier, which causes two visible problems:
 `flex-sankey` builds each ribbon from **two independent cubic Béziers**, one per
 side, whose interior control points are derived from a *reference line* joining
 the two nodes. Anchoring that reference line at the node centres makes adjacent
-parallel ribbons share their boundary curve *exactly* — so they tile the node's
+parallel ribbons share their boundary curve *exactly*, so they tile the node's
 extent with neither gap nor overlap. That property is asserted directly in
 [`test/outline.test.js`](test/outline.test.js) rather than left as a claim.
 
@@ -82,7 +82,7 @@ an intermediate node that collects and redistributes them. Such a node neither
 emits nor receives flow of its own, so each bundled link is split in two and
 carries the identity of its *original* endpoints. That provenance is threaded
 through dummy naming, the ordering stage's link filter, and render layout,
-where the two halves are grouped as one visual path — so a flow stays a single
+where the two halves are grouped as one visual path, so a flow stays a single
 traceable ribbon, coloured by where it really came from. The effect is close
 to the edge bundling of NeatSankey, and like it, gathering the bundle is itself
 a crossing-reduction technique.
@@ -125,8 +125,9 @@ npm install highs      # only if you want exact crossing minimisation
 In a browser with no build step there is nothing to install at all: the loader
 falls back to jsDelivr.
 
-To work on the library instead — run the tests, the benchmark or the demos —
-clone it and install its *development* dependencies:
+To work on the library instead, clone it and install its *development*
+dependencies. This is what you need to run the tests, the benchmark or the
+demos:
 
 ```bash
 git clone https://github.com/esperanc/flex-sankey.git
@@ -171,7 +172,7 @@ Then:
 node sankey.mjs
 ```
 
-`sankey.svg` is a self-contained diagram — open it in any browser. That is the
+`sankey.svg` is a self-contained diagram. Open it in any browser. That is the
 whole of the common case: a list of `{ source, target, value }` objects in, SVG
 markup out. No build step, no DOM, no configuration beyond the size you want.
 
@@ -185,7 +186,7 @@ document.body.appendChild(flexSankey({ links }, { width: 640, height: 320 }));
 ```
 
 > **One thing to know up front.** The ordering stage is randomised, so two runs
-> on the same input can differ. Pass `random: randomLcg(1)` to pin it — see
+> on the same input can differ. Pass `random: randomLcg(1)` to pin it. See
 > [Reproducibility](#reproducibility). Everything else is deterministic.
 
 ### Colours and labels
@@ -204,8 +205,8 @@ const svg = flexSankeySVG({ links }, {
 ```
 
 `flexSankeySVG` runs all six stages back to back. Calling them separately is
-what the library is *for* — see [The layout pipeline](#the-layout-pipeline)
-below — but nothing forces you to start there.
+what the library is *for*, and [The layout pipeline](#the-layout-pipeline)
+below shows how, but nothing forces you to start there.
 
 ### Drawing a single ribbon
 
@@ -214,8 +215,8 @@ The ribbon geometry is also usable on its own, without the layout:
 ```js
 import { outlineHorizontalPath } from "flex-sankey/paths";
 
-// One ribbon of a left-to-right diagram. Passing trueSourceY/trueTargetY —
-// the centres of the source and target nodes — is what prevents this ribbon
+// One ribbon of a left-to-right diagram. Passing trueSourceY/trueTargetY,
+// the centres of the source and target nodes, is what prevents this ribbon
 // from overlapping its neighbours on the same nodes.
 const d = outlineHorizontalPath({
   source: [0, 120],      // where the ribbon leaves the source node
@@ -227,7 +228,7 @@ const d = outlineHorizontalPath({
   maxAngle: 30           // reference-line angle limit, in degrees
 });
 
-// `d` is a closed, fillable SVG outline — set `fill`, not `stroke`.
+// `d` is a closed, fillable SVG outline. Set `fill`, not `stroke`.
 element.setAttribute("d", d);
 ```
 
@@ -239,7 +240,7 @@ import { standardHorizontalPath, horizontalCirclePath } from "flex-sankey/paths"
 ```
 
 These return **centre lines**, to be stroked with `stroke-width` equal to the
-ribbon breadth — unlike the outline construction, which returns a filled shape.
+ribbon breadth, unlike the outline construction, which returns a filled shape.
 
 ## The layout pipeline
 
@@ -251,13 +252,13 @@ ribbon breadth — unlike the outline construction, which returns a filled shape
 | 3′. Ordering, exactly | `sankeyOrderNodesExact` | The same stage [solved to optimality](#solving-stage-3-exactly-optional) by a mixed-integer solver. Optional |
 | 4. Geometry | `sankeyGeometricLayout` | Coordinates settled by a one-dimensional spring relaxation |
 | 5. Render layout | `sankeyRenderLayout` | Resolve node boxes and path geometry |
-| 6a. Scene | `buildScene` | Resolve shapes and positions — geometry only |
+| 6a. Scene | `buildScene` | Resolve shapes and positions, geometry only |
 | 6b. Paint | `paintScene` | Apply colours, fonts and opacities |
 | 6c. Output | `sceneToSVG` / `sceneToDOM` | Emit markup, or live elements |
 
-Quality metrics — crossings, path length and overlap — are available
-separately from `flex-sankey/metrics`, and work on diagrams from other
-libraries too. See [`benchmarks/README.md`](benchmarks/README.md) for the
+Crossings, path length and overlap are measured separately, by
+`flex-sankey/metrics`, which works on diagrams from other libraries too. See
+[`benchmarks/README.md`](benchmarks/README.md) for the
 definitions.
 
 Every stage but `sceneToDOM` runs headless under Node.
@@ -308,8 +309,8 @@ console.log(ordered.crossings);
 Because stage 3 both accepts and returns an ordering, one computed for a
 dataset can seed the next. For a diagram redrawn across successive years or
 comparable regions, a seeded run reaches a comparable ordering in a fraction of
-the steps a fresh one needs, and it keeps the two drawings visually comparable
-— nodes stay roughly where the reader last saw them:
+the steps a fresh one needs, and it keeps the two drawings visually comparable,
+since nodes stay roughly where the reader last saw them:
 
 ```js
 const a = sankeyOrderNodes(
@@ -334,11 +335,11 @@ Minimising crossings is NP-hard, which is why stage 3 is a heuristic. For a
 diagram small enough, or important enough, to be worth the wait, the same stage
 can be solved to proven optimality instead.
 
-**Without a solver — the default.** Nothing in this section is required. The
-library's own stage 3 needs no dependency and answers in milliseconds, the
-package has no runtime dependencies, and importing `flex-sankey` never loads a
-solver. If you never call `sankeyOrderNodesExact`, the rest of this section
-does not apply to you.
+**Without a solver.** This is the default, and nothing in this section is
+required. The library's own stage 3 needs no dependency and answers in
+milliseconds, the package has no runtime dependencies, and importing
+`flex-sankey` never loads a solver. If you never call `sankeyOrderNodesExact`,
+the rest of this section does not apply to you.
 
 **With a solver.** `sankeyOrderNodesExact` is a drop-in replacement for
 `sankeyOrderNodes` that takes one extra argument, the solver to use:
@@ -558,12 +559,12 @@ from optimal. Measure before adopting either.
 
 The ordering stage is randomised. It defaults to `Math.random`, which means two
 runs on the same input can disagree. Pass `random: randomLcg(seed)` to make a
-run repeatable — required for any measurement you intend to publish.
+run repeatable. This is required for any measurement you intend to publish.
 
 The dataset generator is fully deterministic given its specification and
 options. Note one trap: `optionalProbability` is the probability of *keeping*
 each optional node, and the test is `random() >= optionalProbability`. At
-exactly `1` — the default — nothing is ever dropped, so varying only the seed
+exactly `1`, the default, nothing is ever dropped. Varying only the seed
 produces datasets that share a single topology and differ only in magnitudes.
 Set it below 1 to vary structure.
 
@@ -576,9 +577,9 @@ features, styling, and a live comparison against the two D3 implementations:
 npm run demos       # then open http://localhost:8080/
 ```
 
-They run the library's real source modules straight from the server — no build
-step, no bundle. Each is one HTML file and one ES module, so they double as
-worked examples.
+They run the library's real source modules straight from the server, with no
+build step and no bundle. Each is one HTML file and one ES module, so they
+double as worked examples.
 
 | Demo | What it shows |
 | --- | --- |
@@ -636,16 +637,21 @@ the site of the fix. See `CHANGELOG.md`.
 
 ## Citation
 
-Release 0.1.1 is archived on Zenodo with DOI
-[10.5281/zenodo.24323814](https://doi.org/10.5281/zenodo.24323814). That DOI
-names that exact snapshot, including all benchmark data and the scripts that
-reproduce every figure and table in the accompanying paper. (Release 0.1.0,
-[10.5281/zenodo.22977232](https://doi.org/10.5281/zenodo.22977232), predates
-the published benchmark dataset and should not be used to reproduce the
-paper.) To cite the project
-irrespective of version, use the concept DOI
+Every release is archived on Zenodo. To cite the project, use the concept DOI
 [10.5281/zenodo.22977231](https://doi.org/10.5281/zenodo.22977231), which always
-resolves to the most recent release.
+resolves to the most recent release and never goes stale.
+
+Each release also carries a version DOI of its own, naming that exact snapshot:
+the benchmark data, the measurement code and the scripts that reproduce every
+figure and table in the accompanying paper. The Zenodo page above lists them,
+and the version this copy belongs to is recorded in `package.json` and
+`CITATION.cff`. A version DOI is minted only once the snapshot has been taken,
+which is why no file inside a release can name its own, and why the paper, which
+has to pin one exact snapshot, carries the version DOI rather than this file.
+
+Reproducing the paper needs 0.2.0 or later. Release 0.1.1 predates the exact
+ordering stage and the measurements that depend on it, and 0.1.0 predates the
+published benchmark dataset as well.
 
 Machine-readable metadata is in [`CITATION.cff`](CITATION.cff).
 
