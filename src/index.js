@@ -6,7 +6,9 @@
  *
  * 1. `sankeyLayers` — assign nodes to layers
  * 2. `sankeyAddDummies` — route multi-layer links through dummy nodes
- * 3. `sankeyOrderNodes` — combinatorial optimisation, minimising crossings
+ * 3. `sankeyOrderNodes` — combinatorial optimisation, minimising crossings,
+ *    or `sankeyOrderNodesExact` to solve the same stage to proved optimality
+ *    with a caller-supplied MILP solver (see `flex-sankey/solver`)
  * 4. `sankeyGeometricLayout` — geometric optimisation, assigning coordinates
  * 5. `sankeyRenderLayout` — resolve node boxes and path geometry
  * 6. rendering — `buildScene`, then `paintScene`, then either `sceneToSVG`

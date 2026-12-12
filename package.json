@@ -1,10 +1,10 @@
 {
   "name": "flex-sankey",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "A modular Sankey diagram layout library: simulated-annealing crossing reduction, spring-based node placement, overlap-free ribbon geometry, and packed paths, totalizing and hidden nodes built into the layout.",
   "type": "module",
   "license": "MIT",
-  "author": "Claudio Esperan\u00e7a",
+  "author": "Claudio Esperança",
   "contributors": [
     "Barbara Castro",
     "Doris Kosminsky",
@@ -32,7 +32,8 @@
     "./layout": "./src/layout/index.js",
     "./render": "./src/render/index.js",
     "./data": "./src/data/index.js",
-    "./metrics": "./src/metrics/index.js"
+    "./metrics": "./src/metrics/index.js",
+    "./solver": "./src/solver/index.js"
   },
   "files": [
     "src",
@@ -56,14 +57,21 @@
     "bench:verify": "node benchmarks/verify.js",
     "bench": "node benchmarks/run.js",
     "bench:charts": "node benchmarks/charts.js",
+    "bench:exact": "node benchmarks/exact.js",
+    "bench:exact:charts": "node benchmarks/exact-charts.js",
     "bench:all": "npm run bench:data && npm run bench && npm run bench:charts",
-    "demos": "node demos/serve.js"
+    "demos": "node demos/serve.js",
+    "bench:features": "node benchmarks/features.js",
+    "bench:breadth": "node benchmarks/breadth.js",
+    "bench:scaling": "node benchmarks/scaling.js",
+    "bench:lp": "node benchmarks/export-lp.js"
   },
   "devDependencies": {
     "@types/node": "^26.6.1",
     "d3-sankey": "^0.12.3",
     "d3-sankey-diagram": "^0.9.4",
     "d3-selection": "^3.0.0",
+    "highs": "^1.16.0",
     "jsdom": "^30.1.0",
     "typescript": "^5.7.2",
     "vitest": "^3.0.0"
@@ -73,5 +81,13 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/esperanc/flex-sankey.git"
+  },
+  "peerDependencies": {
+    "highs": ">=1.16.0"
+  },
+  "peerDependenciesMeta": {
+    "highs": {
+      "optional": true
+    }
   }
 }

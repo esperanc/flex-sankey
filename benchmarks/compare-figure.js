@@ -61,13 +61,15 @@ const NODE_WIDTH = 15;
 const NODE_STROKE_WIDTH = 0.4;
 const PATH_OPACITY = 0.55;
 /**
- * Label size, in canvas units. Larger than the 11 of `figures.js` because
- * these two panels share one float where that one has four stacked, so they
- * are printed at roughly two thirds of its scale. The size is chosen to put
- * the names on the page at the same number of points as its do; a label that
- * matched it in canvas units would not survive the reduction.
+ * Label size, in canvas units. The same 11 that `figures.js` uses.
+ *
+ * It was 17 while these panels were printed at about two thirds the width of
+ * that figure's, which put the names on the page at a matching number of
+ * points. A reviewer asked for the two figures at the same panel size, so the
+ * manuscript now prints both at the same width and the compensation is no
+ * longer wanted: at equal width, equal canvas units give equal printed type.
  */
-const LABEL_SIZE = 17;
+const LABEL_SIZE = 11;
 const LABEL_PADDING = 5;
 const LABEL_HALO = 1.6;
 

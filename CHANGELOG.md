@@ -1,8 +1,62 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 — 2026-12-12
+
+### Added
+
+- An optional **exact ordering stage**. `sankeyOrderNodesExact` solves stage 3
+  to proved optimality as a mixed-integer program instead of searching, and is
+  a drop-in alternative to `sankeyOrderNodes`: same input, same enriched
+  layout, plus an `exact` report saying whether optimality was actually proved,
+  what bound was reached and how long it took. The solver is supplied by the
+  caller, so the library still has no runtime dependency and the default build
+  is unchanged.
+- `flex-sankey/solver`, with `loadHighsSolver` for HiGHS compiled to
+  WebAssembly. It loads the installed npm package under Node and falls back to
+  jsDelivr in a browser, so a page needs no build step.
+- `orderingProgram` and `applyOrdering` are public, so a caller may build the
+  model, solve it wherever they like and install the answer. This is what lets
+  a page keep a long solve off its own thread, and what lets a reader solve the
+  same problem in **CPLEX or Gurobi**, which read the emitted CPLEX LP format
+  natively.
+- `npm run bench:lp` exports the stage-3 model of any benchmark dataset as an
+  `.lp` file and reads a solver's solution back, recounting the crossings from
+  the resulting layout rather than trusting the objective in the file.
+- `npm run bench:exact` compares the heuristic against the exact method across
+  the benchmark, with `bench:exact:charts` for its figures.
+- `npm run bench:breadth` measures how constant a ribbon's breadth is between
+  the node faces, and `npm run bench:scaling` measures where stage 3's
+  quadratic term starts to cost real time.
+- `npm run bench:features` measures the three design features over the energy
+  suite, so the averages quoted in the paper have a script behind them.
+- An interactive demo of the exact stage, `demos/exact.html`, which loads the
+  solver from a CDN and runs it in a worker.
+
+### Changed
+
+- The benchmark's own ordering protocol, 40 passes at search seed 1, is now
+  used for the manuscript's figure panels as well, so a crossing count in a
+  caption and the same count in the results table are produced by the same
+  settings.
+- `benchmarks/compare-figure.js` draws node labels at 11 canvas units rather
+  than 17. The larger size existed to compensate for those panels being printed
+  at about two thirds the width of the others, and they are now printed at the
+  same width.
+
+- The README leads with a complete worked example — empty directory to a drawn
+  diagram — instead of with a single-ribbon path function. A reviewer of the
+  accompanying paper reported being unable to get the library running with low
+  effort, which the old ordering fully explains.
+- `encodings` renamed `strategies` throughout the README, matching the paper.
+- The Zenodo badge points at the concept DOI, which does not go stale with each
+  release.
 
 ### Fixed
+
+- `benchmarks/datasets/summary.md` reported crossing counts from a different
+  node alignment than the one the benchmark measures, so the dataset summary
+  disagreed with `results.csv`. The summary probe now uses the same
+  `nodeAlign: "center"`.
 
 - `flexSankey`, `flexSankeySVG` and `flexSankeyScene` laid the diagram out at
   the default extent of 800 by 500 and then cropped it to whatever `width` and
@@ -21,16 +75,6 @@
   zero-length line from the first dummy to itself, and the last hop was never
   drawn at all, so no link reached the final layer. Reported by a reviewer of
   the accompanying paper.
-
-### Changed
-
-- The README leads with a complete worked example — empty directory to a drawn
-  diagram — instead of with a single-ribbon path function. A reviewer of the
-  accompanying paper reported being unable to get the library running with low
-  effort, which the old ordering fully explains.
-- `encodings` renamed `strategies` throughout the README, matching the paper.
-- The Zenodo badge points at the concept DOI, which does not go stale with each
-  release.
 
 ## 0.1.1 — 2026-11-17
 

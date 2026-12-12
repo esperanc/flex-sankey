@@ -18,6 +18,7 @@
  */
 
 import { bipartite } from "./bipartite.js";
+import { layerNeighbours } from "./crossings.js";
 import { shuffle, range } from "../internal/random.js";
 
 /**
@@ -78,26 +79,10 @@ export function sankeyOrderNodes(
     random = Math.random
   } = {}
 ) {
-  const { nodeMap, nextNode, prevNode } = layout;
-
-  /**
-   * Hidden nodes are drawn with a separate encoding, so links touching them
-   * must not influence the ordering.
-   * @param {SankeyLink} path
-   */
-  const filterHidden = (path) =>
-    !(
-      nodeMap[path.source].hidden ||
-      nodeMap[path.target].hidden ||
-      (path.trueSource && nodeMap[path.trueSource].hidden) ||
-      (path.trueTarget && nodeMap[path.trueTarget].hidden)
-    );
-
   /** @param {SankeyNode[][]} ls */
   const dupLayers = (ls) => ls.map((layer) => layer.slice());
 
   let layers = layout.layers;
-  const nodes = layers.flat();
 
   // Seed from a previous ordering when one is supplied. Nodes absent from it
   // are inserted at random positions.
@@ -122,22 +107,9 @@ export function sankeyOrderNodes(
     }
   }
 
-  // Precompute each node's neighbours in the adjacent layers, excluding
-  // anything touching a hidden node.
-  /** @type {Map<SankeyNode, SankeyNode[]>} */
-  const outgoingNodes = new Map();
-  /** @type {Map<SankeyNode, SankeyNode[]>} */
-  const incomingNodes = new Map();
-  for (const node of nodes) {
-    incomingNodes.set(
-      node,
-      node.incoming.filter(filterHidden).map((link) => prevNode(node, link))
-    );
-    outgoingNodes.set(
-      node,
-      node.outgoing.filter(filterHidden).map((link) => nextNode(node, link))
-    );
-  }
+  // Each node's neighbours in the adjacent layers, excluding anything touching
+  // a hidden node. Shared with the exact solver so both count the same thing.
+  const { incomingNodes, outgoingNodes } = layerNeighbours(layout);
 
   /**
    * Bipartite view of layers `i` and `j`, which must be adjacent.

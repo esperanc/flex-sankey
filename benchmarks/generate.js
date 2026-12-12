@@ -59,7 +59,10 @@ const PROBE_SEED = 1;
  */
 function describe(links) {
   const nodeKeys = new Set(links.flatMap((l) => [l.source, l.target]));
-  const layout = sankeyAddDummies(sankeyLayers({ links }));
+  // `nodeAlign: "center"` matches the benchmark adapter in `libraries.js`.
+  // Without it this probe lays out a different problem and reports crossing
+  // counts that disagree with `out/results.csv` for the same dataset.
+  const layout = sankeyAddDummies(sankeyLayers({ links }, { nodeAlign: "center" }));
   const ordered = sankeyOrderNodes(layout, {
     nsteps: 40,
     random: randomLcg(PROBE_SEED)

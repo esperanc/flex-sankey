@@ -57,6 +57,18 @@ npm run bench:charts   # draw the comparison charts
 npm run bench:verify   # confirm the adapters measure what the libraries draw
 ```
 
+The exact-against-heuristic sweep is separate and slow, and is the only part
+of the benchmark that needs a solver:
+
+```bash
+npm run bench:exact          # see "The exact-against-heuristic experiment"
+npm run bench:exact:charts
+npm run bench:features       # the design features, averaged over the suite
+npm run bench:breadth        # ribbon breadth between the node faces
+npm run bench:scaling        # stage 3 against links per layer boundary
+npm run bench:lp -- --all    # export the stage-3 models as CPLEX LP files
+```
+
 Results land in `out/` as `results.csv`, `results.json` and six SVG charts —
 one per metric per suite, with one group of bars per dataset, coloured by each
 library's rank on that dataset.
@@ -75,6 +87,131 @@ butt caps, matching SVG's default `stroke-linecap`. The reconstruction is exact:
 a straight stroked line measures precisely length x width, and a curved one
 matches its arc length x width to within a rounding error.
 
+## The exact-against-heuristic experiment
+
+Stage 3 minimises an NP-hard objective, so the library uses a heuristic. How
+much that costs is a question the benchmark can answer rather than assert:
+
+```bash
+npm run bench:exact          # the sweep; hours, see below
+npm run bench:exact:charts   # two figures from its results
+```
+
+For each dataset `exact.js` builds the mixed-integer program for the *same*
+layout the heuristic was given, solves it, and compares. Results land in
+`out/exact.json`, `out/exact.csv` and `out/paper-exact.csv`, and are written
+after every dataset so a sweep stopped partway still leaves usable output.
+
+### The formulation
+
+One binary per ordered pair of nodes in a layer, `x_ij = 1` when *i* precedes
+*j*; transitivity constraints `0 <= x_ij + x_jk - x_ik <= 1` over every triple,
+which are what force the variables to describe a total order; and one binary
+per pair of links that could cross, constrained to 1 exactly when the ordering
+variables put them in crossing position. Minimising the sum of the second kind
+gives the fewest crossings any ordering of these nodes admits.
+
+Dummy nodes are ordered like any others, since a crossing between routed
+segments is a crossing. Hidden nodes are left out of the model and put back in
+the slots they held, matching what the heuristic does. Nodes carrying an
+explicit `rank` have their pair variables pinned in a `Bounds` section.
+
+The model is built by `orderingProgram`, which solves nothing: the size of a
+problem can be inspected without committing to a run.
+
+### Why the comparison is honest
+
+**Both sides are counted by the same function.** The exact stage recounts its
+result with `sankeyCountCrossings` rather than reporting the solver's
+objective. A formulation error would surface as a disagreement between the two
+instead of being published as an improvement. The formulation was also checked
+against brute force over every permutation of every layer on small instances,
+including cases with dummy nodes, parallel links and hidden nodes.
+
+**A run that does not finish is marked, not dropped.** HiGHS reports a dual
+bound, a value no ordering can beat, so an unfinished solve still bounds the
+true optimum from below. HiGHS prints the bound instead of returning it, which
+is why the sweep loads the solver with `{ captureLog: true }`.
+
+The bound is recorded, and on the layered suite it is too weak to be worth
+converting into a gap. It reached only about 22% of the best ordering found,
+which is a property of the linear relaxation of a linear-ordering program and
+not of the solver. `atMostAboveOptimum` is in `exact.csv` for completeness; the
+console summary reports the bound as a fraction of the incumbent instead,
+because a percentage derived from a relaxation this loose would describe the
+relaxation rather than the heuristic.
+
+**Both crossing counts are recorded.** The solver minimises the layered model's
+count. What a reader sees is crossings in the finished drawing, which `run.js`
+measures from the rasterised scene. They are different quantities, so the sweep
+draws both orderings on `libraries.js`'s own canvas and records
+`heuristicDrawn` and `exactDrawn` beside the model counts. `heuristicDrawn`
+reproduces the `flex-sankey` row of `results.csv` exactly, which is what makes
+the two tables comparable.
+
+**The heuristic is reported at the benchmark's own settings.** 40 passes at
+search seed 1, the configuration `libraries.js` uses, so the heuristic column
+is the number the rest of the benchmark reports. The sweep also runs ten
+search seeds and records the best, mean and worst, which separates the
+heuristic's limitations from the variance of a randomised search.
+
+### Time limits
+
+Declared per suite in `exact.js` rather than passed on the command line, so
+the published numbers come from a stated design:
+
+| Suite | Limit | Why |
+| --- | --- | --- |
+| `energy` | 900 s | Enough to close. These instances prove optimality. |
+| `real` | 900 s | Same scale as `energy`. |
+| `layered` | 300 s | Does not close at any limit we can afford. Reported as a scale limit, not as a gap measurement. |
+
+`--time-limit N` overrides all of them, and `--suite` or `--dataset` narrows
+the sweep.
+
+### What the timings are worth
+
+The structural results are reproducible and were confirmed on four
+independent sweeps: every proved optimum, every heuristic count and every
+model size came out identical. The timings are not reproducible in the same
+way, and two cautions apply to them.
+
+**They need an otherwise idle machine.** HiGHS checks its time limit between
+branch-and-bound nodes, so under load a single node can overshoot the limit by
+a wide margin. A sweep taken while the host was busy had the layered instances
+report 916 s to 1154 s against a 300 s limit, and on one of them the heuristic
+column, which involves no solver at all, read 99.5 s against 0.43 s on a quiet
+host. Repeating that sweep with the desktop quiet brought every layered run
+back to 300 s. The heuristic column is the canary: if it sits far above the
+figures in `results.csv`, the sweep was measured on a loaded machine and its
+times should be discarded.
+
+**An unfinished solve is not deterministic.** HiGHS makes decisions that
+depend on elapsed time, so two runs of the same unproved instance end on
+different incumbents and different dual bounds: across sweeps, layered
+instances finished on 525 against 529, 523 against 525 and 585 against 586,
+and the bounds moved further still, one of them reading 118 after 300 s of
+undisturbed search against 37 after 916 s of contended search. Proved results
+do not vary: all eleven optima, every heuristic count and every model size came
+out identical on all four sweeps. This is why the layered rows are reported as
+"did not close" rather than as measurements of anything.
+
+### What it found
+
+11 of the 21 datasets proved optimal: all ten energy instances and the
+published UK one. None of the ten layered instances closed.
+
+| | proved | heuristic above optimum | time |
+| --- | --- | --- | --- |
+| `energy` | 10 of 10 | 8.3% mean, 3.8–13.8% | 10 s to 372 s |
+| `real` | 1 of 1 | 36.8% | 110 s |
+| `layered` | 0 of 10 | not determined | over 300 s |
+
+The heuristic did not reach the optimum on any instance, at any of the ten
+search seeds. The largest gap is on the only non-synthetic dataset. The write-up
+is in [`docs/findings.md`](../docs/findings.md); the figures are
+`out/exact-crossings.svg` and `out/exact-cost.svg`.
+
 ## Reproducibility
 
 Two independent sources of randomness are both pinned:
@@ -84,9 +221,11 @@ Two independent sources of randomness are both pinned:
   default it uses `Math.random`, and two runs on the same graph can disagree on
   the crossing count.
 
-Crossing counts in `summary.md` come from 40 ordering passes at a fixed seed
-and are reported only as an indication of each dataset's difficulty — they are
-not the benchmark result.
+Crossing counts in `summary.md` come from 40 ordering passes at a fixed seed,
+on the layering the benchmark adapter uses (`nodeAlign: "center"`). They are
+reported as an indication of each dataset's difficulty rather than as the
+benchmark result, but because the probe and the adapter now lay out the same
+problem, they do agree with the `flex-sankey` rows of `results.csv`.
 
 ## What is measured
 

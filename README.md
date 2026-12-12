@@ -18,7 +18,10 @@ Four pieces do the substantive work:
   NP-complete, so stage 3 sweeps each layer into the order suggested by its
   neighbour — by median or barycentre — then refines with pairwise swaps
   accepted under a **simulated-annealing** rule, so the search can climb out of
-  local minima instead of stalling in them.
+  local minima instead of stalling in them. Because the stage is a replaceable
+  function, the same problem can instead be [solved to proven
+  optimality](#solving-stage-3-exactly-optional) by a mixed-integer solver,
+  which is how we know how much the heuristic gives up.
 - **Node placement by physical relaxation.** Stage 4 treats nodes as masses
   sliding along their layer under three kinds of **spring**: edge springs
   pulling connected nodes into alignment, node springs holding a minimum
@@ -108,6 +111,19 @@ npm install github:esperanc/flex-sankey
 
 There is nothing else to install and nothing to build: the package ships its
 ES modules as they are and has no runtime dependencies.
+
+One optional extra exists. [Solving stage 3
+exactly](#solving-stage-3-exactly-optional) needs a mixed-integer solver, and
+that is the only part of the library that does. It is declared as an *optional*
+peer dependency, so `npm install` never pulls in its 4.5 MB WebAssembly build
+unless you ask for it:
+
+```bash
+npm install highs      # only if you want exact crossing minimisation
+```
+
+In a browser with no build step there is nothing to install at all: the loader
+falls back to jsDelivr.
 
 To work on the library instead — run the tests, the benchmark or the demos —
 clone it and install its *development* dependencies:
@@ -232,6 +248,7 @@ ribbon breadth — unlike the outline construction, which returns a filled shape
 | 1. Layering | `sankeyLayers` | Assign nodes to layers |
 | 2. Dummy nodes | `sankeyAddDummies` | Route multi-layer links through intermediate nodes |
 | 3. Ordering | `sankeyOrderNodes` | Median or barycentre sweep, refined by simulated-annealing swaps |
+| 3′. Ordering, exactly | `sankeyOrderNodesExact` | The same stage [solved to optimality](#solving-stage-3-exactly-optional) by a mixed-integer solver. Optional |
 | 4. Geometry | `sankeyGeometricLayout` | Coordinates settled by a one-dimensional spring relaxation |
 | 5. Render layout | `sankeyRenderLayout` | Resolve node boxes and path geometry |
 | 6a. Scene | `buildScene` | Resolve shapes and positions — geometry only |
@@ -311,6 +328,232 @@ const b = sankeyOrderNodes(
 Nothing but the separation of the stages makes this possible: the ordering is
 an ordinary value, in and out.
 
+### Solving stage 3 exactly (optional)
+
+Minimising crossings is NP-hard, which is why stage 3 is a heuristic. For a
+diagram small enough, or important enough, to be worth the wait, the same stage
+can be solved to proven optimality instead.
+
+**Without a solver — the default.** Nothing in this section is required. The
+library's own stage 3 needs no dependency and answers in milliseconds, the
+package has no runtime dependencies, and importing `flex-sankey` never loads a
+solver. If you never call `sankeyOrderNodesExact`, the rest of this section
+does not apply to you.
+
+**With a solver.** `sankeyOrderNodesExact` is a drop-in replacement for
+`sankeyOrderNodes` that takes one extra argument, the solver to use:
+
+```js
+import { sankeyOrderNodesExact } from "flex-sankey/layout";
+import { loadHighsSolver } from "flex-sankey/solver";
+
+const solver = await loadHighsSolver();
+
+const ordered = sankeyOrderNodesExact(
+  sankeyAddDummies(sankeyLayers({ links }, { nodeAlign: "center" })),
+  { solver, timeLimit: 30 }
+);
+
+console.log(ordered.crossings, ordered.exact);
+// 64 { status: "Optimal", proved: true, seconds: 29.5, stats: { … } }
+```
+
+The layout it returns is in exactly the state the next stage expects, so
+`sankeyGeometricLayout` follows as usual. `crossings` is recounted by the
+library's own metric rather than read off the objective, so it is comparable
+with every other crossing figure the library reports.
+
+**Always check `exact.proved`.** The solver stops at `timeLimit` (10 seconds by
+default) and returns the best ordering it has found. That ordering is valid and
+usually good, but it is not necessarily optimal:
+
+```js
+if (!ordered.exact.proved) {
+  console.warn(`stopped at ${ordered.exact.status}, ordering may not be optimal`);
+}
+```
+
+#### Getting a solver
+
+`loadHighsSolver` loads [HiGHS](https://github.com/ERGO-Code/highs-js), an
+open-source solver compiled to WebAssembly. Which route it takes depends on
+where it runs:
+
+| Where | What to do | What happens |
+| --- | --- | --- |
+| Node | `npm install highs` | Loads the installed package |
+| Browser, no build step | nothing | Falls back to jsDelivr |
+| Browser, with a bundler | `npm install highs` | The bundler resolves it |
+
+The import is written so that a bundler will not try to resolve `highs`
+statically, which keeps the 4.5 MB WebAssembly build out of your bundle unless
+you import it yourself.
+
+To be explicit rather than rely on the fallback:
+
+```js
+await loadHighsSolver({ source: "package" });   // the installed npm package
+await loadHighsSolver({ source: "cdn" });       // jsDelivr, browsers only
+await loadHighsSolver({ source: "cdn", version: "1.16.0" });
+await loadHighsSolver({ source: "https://example.org/highs.mjs" });
+```
+
+The CDN route is for browsers, Web Workers included. Node's loader accepts no
+scheme but `file:` and `data:`, so under Node the package has to be installed.
+
+`solver` is just an object with a `solve(lpText, options)` method, so any
+solver with a CPLEX LP front end can be passed instead. Nothing in the library
+depends on HiGHS beyond `flex-sankey/solver`, which is the only module that
+names it.
+
+#### In a browser, solve in a worker
+
+A solve is synchronous and can run for a long time, so running it on the page's
+own thread freezes the tab. Because `orderingProgram` is pure, the page can
+build the model itself and send only the text across:
+
+```js
+// page
+import { orderingProgram, applyOrdering } from "flex-sankey/layout";
+
+const layout = sankeyAddDummies(sankeyLayers({ links }));
+const program = orderingProgram(layout);
+worker.postMessage({ lp: program.lp, options: { time_limit: 30 } });
+
+worker.onmessage = ({ data }) => {
+  const solved = applyOrdering(layout, program, data.columns);
+  draw(sankeyGeometricLayout(solved, { size: 500 }));
+};
+```
+
+```js
+// worker
+import { loadHighsSolver } from "flex-sankey/solver";
+
+const solver = await loadHighsSolver();   // fetches from jsDelivr
+self.onmessage = ({ data }) => {
+  const solution = solver.solve(data.lp, { output_flag: false, ...data.options });
+  self.postMessage({ status: solution.Status, columns: solution.Columns });
+};
+```
+
+The [exact crossing minimisation demo](demos/exact.js) is this pattern in full,
+including the jsDelivr load and the progress reporting.
+
+#### Using CPLEX, Gurobi or another solver you already have
+
+`orderingProgram` emits the model as **CPLEX LP text**, which CPLEX and Gurobi
+both read natively, so no reimplementation is needed to solve stage 3 with a
+solver of your own. This is also how to check the library's optimality claims
+against an independent implementation.
+
+Export a model:
+
+```
+npm run bench:lp -- energy-05        # writes benchmarks/out/lp/energy-05.lp
+npm run bench:lp -- --all            # every benchmark dataset
+```
+
+Solve it however you like:
+
+```
+gurobi_cl ResultFile=energy-05.sol benchmarks/out/lp/energy-05.lp
+```
+
+Then read the answer back, to recover the ordering rather than only the
+objective value:
+
+```
+npm run bench:lp -- energy-05 --solution energy-05.sol
+```
+
+```
+energy-05: read 1031 columns from energy-05.sol
+  ordering variables in the model   404
+  crossings, recounted from the layout   64
+  objective stated in the file           64
+  the two agree
+```
+
+The crossing count is recounted from the resulting layout rather than taken
+from the solver's objective, so a truncated or mismatched solution file is
+reported as a disagreement instead of being believed.
+
+In your own code the same two calls do it, with no benchmark involved:
+
+```js
+import { orderingProgram, applyOrdering } from "flex-sankey/layout";
+
+const layout = sankeyAddDummies(sankeyLayers({ links }));
+const program = orderingProgram(layout);
+writeFileSync("model.lp", program.lp);          // hand to any MILP solver
+
+// ... solve elsewhere, then parse "name value" pairs out of the solution ...
+const columns = Object.fromEntries(
+  solutionText
+    .split("\n")
+    .map((line) => line.trim().split(/\s+/))
+    .filter((parts) => parts.length === 2 && Number.isFinite(Number(parts[1])))
+    .map(([name, value]) => [name, { Primal: Number(value) }])
+);
+
+const ordered = applyOrdering(layout, program, columns);
+// ordered.crossings, and the layout is ready for sankeyGeometricLayout
+```
+
+`applyOrdering` reads only the ordering variables, so a solution file carrying
+just those is enough. Values need not be exactly 0 or 1, since solvers report
+binaries with a tolerance.
+
+The `.lp` files are not committed, because a `layered` model is about a
+megabyte. Generate the one you want.
+
+Solution-file formats differ. The reader above accepts the plain `name value`
+form that Gurobi, `glpsol -w` and HiGHS write, ignoring `#` comments. CPLEX
+writes XML by default, which carries the same pairs as `<variable name=…
+value=…/>` elements.
+
+#### What it costs
+
+`orderingProgram` builds the model without solving it, so the size can be
+inspected before committing to a run:
+
+```js
+const { trivial, stats } = orderingProgram(layout);
+// stats: { orderVariables, crossingVariables, binaries, constraints, fixed }
+```
+
+A layer of *n* nodes contributes *n*(*n*−1)/2 ordering variables and
+*n*(*n*−1)(*n*−2)/3 transitivity constraints, and each pair of links that could
+possibly cross contributes one more binary. In practice:
+
+Measured over the whole benchmark (`npm run bench:exact`, HiGHS 1.16.0, one
+core of an M-series laptop):
+
+| Datasets | Binaries | Constraints | Result |
+| --- | --- | --- | --- |
+| `energy-*` (16–18 nodes) | 666–1,546 | 2,982–9,910 | all ten proved optimal, 10 s to 6.2 min |
+| `real-uk-energy-2050` (48 nodes) | 1,829 | 11,446 | proved optimal in 110 s |
+| `layered-*` (52–54 nodes) | 5,729–6,418 | 40,450–46,004 | none closed within 300 s |
+
+So the exact stage is for figures of roughly the scale of a published Sankey
+diagram, not for the benchmark's largest synthetic cases. The jump is sharp
+rather than gradual: around 1,800 binaries every instance closes, and around
+6,000 none does.
+
+On the eleven instances that closed, the heuristic was always close and never
+equal to the optimum. It averaged 8.3% above on the energy suite (3.8% to
+13.8%), and 36.8% above on the published UK dataset, which is the largest gap
+in the benchmark. Taking the best of ten search seeds narrowed the energy
+average to 5.8% without reaching the optimum on any instance. The full
+comparison is in [docs/findings.md](docs/findings.md).
+
+Two knobs exist and neither is a reliable win. `upperBound` adds the heuristic's
+count as a constraint, which cannot cut off the optimum but on the energy
+datasets roughly doubled the time. `solverOptions` passes anything else through
+to HiGHS, `mip_rel_gap` included, for stopping early at a guaranteed distance
+from optimal. Measure before adopting either.
+
 ### Reproducibility
 
 The ordering stage is randomised. It defaults to `Math.random`, which means two
@@ -326,7 +569,7 @@ Set it below 1 to vary structure.
 
 ## Demos
 
-Nine interactive demos covering the geometry, each pipeline stage, the design
+Ten interactive demos covering the geometry, each pipeline stage, the design
 features, styling, and a live comparison against the two D3 implementations:
 
 ```bash
@@ -344,6 +587,7 @@ worked examples.
 | The pipeline, stage by stage | What each of the six stages adds |
 | Design features | Packed paths, totalizing nodes, hidden nodes |
 | Combinatorial optimisation | Crossing-reduction heuristics, with a convergence trace |
+| Exact crossing minimisation | The heuristic against a solver fetched from a CDN and run in a worker |
 | Geometric optimisation | The spring system, drawn over the diagram |
 | Styling and configuration | Palettes, labels, orientation, PDF export |
 | Measuring overlap | The coverage buffer the overlap figure comes from |
@@ -360,11 +604,17 @@ npm run types       # emit .d.ts files to types/
 npm run coverage    # tests with a coverage report
 npm run demos       # serve the interactive demos
 npm run bench:all   # regenerate datasets, run the comparison, draw charts
+npm run bench:exact # the exact-against-heuristic sweep (slow; needs highs)
+npm run bench:features # the design features, averaged over the energy suite
+npm run bench:breadth  # how constant a ribbon's breadth is between its ends
+npm run bench:scaling  # where stage 3's quadratic term starts to bite
+npm run bench:lp -- --all # export the stage-3 models for another MILP solver
 ```
 
 The source is plain JavaScript annotated with JSDoc, type-checked by TypeScript
 via `checkJs`. There is no build step: `src/` is what ships, and the package has
-**no runtime dependencies**. Running
+**no runtime dependencies** (the solver of the exact ordering stage is an
+optional peer dependency, loaded only if you call for it). Running
 `npm run types` generates `.d.ts` files so that TypeScript consumers get full
 type information and editor autocomplete.
 

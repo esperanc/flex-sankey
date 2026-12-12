@@ -5,8 +5,8 @@
     "nodes": 17,
     "links": 45,
     "layers": 5,
-    "dummies": 31,
-    "crossings": 163
+    "dummies": 43,
+    "crossings": 126
   },
   {
     "suite": "energy",
@@ -14,8 +14,8 @@
     "nodes": 18,
     "links": 44,
     "layers": 5,
-    "dummies": 28,
-    "crossings": 170
+    "dummies": 34,
+    "crossings": 131
   },
   {
     "suite": "energy",
@@ -23,8 +23,8 @@
     "nodes": 17,
     "links": 44,
     "layers": 5,
-    "dummies": 30,
-    "crossings": 163
+    "dummies": 42,
+    "crossings": 121
   },
   {
     "suite": "energy",
@@ -32,8 +32,8 @@
     "nodes": 17,
     "links": 44,
     "layers": 5,
-    "dummies": 29,
-    "crossings": 156
+    "dummies": 41,
+    "crossings": 120
   },
   {
     "suite": "energy",
@@ -41,8 +41,8 @@
     "nodes": 18,
     "links": 43,
     "layers": 5,
-    "dummies": 28,
-    "crossings": 146
+    "dummies": 34,
+    "crossings": 112
   },
   {
     "suite": "energy",
@@ -50,8 +50,8 @@
     "nodes": 17,
     "links": 37,
     "layers": 5,
-    "dummies": 22,
-    "crossings": 93
+    "dummies": 34,
+    "crossings": 67
   },
   {
     "suite": "energy",
@@ -59,8 +59,8 @@
     "nodes": 18,
     "links": 44,
     "layers": 5,
-    "dummies": 29,
-    "crossings": 151
+    "dummies": 35,
+    "crossings": 132
   },
   {
     "suite": "energy",
@@ -68,8 +68,8 @@
     "nodes": 17,
     "links": 37,
     "layers": 5,
-    "dummies": 23,
-    "crossings": 98
+    "dummies": 26,
+    "crossings": 73
   },
   {
     "suite": "energy",
@@ -95,8 +95,8 @@
     "nodes": 53,
     "links": 139,
     "layers": 6,
-    "dummies": 70,
-    "crossings": 631
+    "dummies": 75,
+    "crossings": 668
   },
   {
     "suite": "layered",
@@ -104,8 +104,8 @@
     "nodes": 54,
     "links": 139,
     "layers": 6,
-    "dummies": 67,
-    "crossings": 583
+    "dummies": 74,
+    "crossings": 637
   },
   {
     "suite": "layered",
@@ -113,8 +113,8 @@
     "nodes": 53,
     "links": 133,
     "layers": 6,
-    "dummies": 70,
-    "crossings": 572
+    "dummies": 71,
+    "crossings": 571
   },
   {
     "suite": "layered",
@@ -122,8 +122,8 @@
     "nodes": 52,
     "links": 137,
     "layers": 6,
-    "dummies": 70,
-    "crossings": 632
+    "dummies": 76,
+    "crossings": 674
   },
   {
     "suite": "layered",
@@ -131,8 +131,8 @@
     "nodes": 54,
     "links": 139,
     "layers": 6,
-    "dummies": 67,
-    "crossings": 585
+    "dummies": 72,
+    "crossings": 598
   },
   {
     "suite": "layered",
@@ -140,8 +140,8 @@
     "nodes": 54,
     "links": 139,
     "layers": 6,
-    "dummies": 70,
-    "crossings": 599
+    "dummies": 76,
+    "crossings": 611
   },
   {
     "suite": "layered",
@@ -149,8 +149,8 @@
     "nodes": 54,
     "links": 139,
     "layers": 6,
-    "dummies": 72,
-    "crossings": 627
+    "dummies": 77,
+    "crossings": 629
   },
   {
     "suite": "layered",
@@ -158,8 +158,8 @@
     "nodes": 54,
     "links": 140,
     "layers": 6,
-    "dummies": 72,
-    "crossings": 710
+    "dummies": 78,
+    "crossings": 629
   },
   {
     "suite": "layered",
@@ -167,8 +167,8 @@
     "nodes": 53,
     "links": 135,
     "layers": 6,
-    "dummies": 67,
-    "crossings": 564
+    "dummies": 73,
+    "crossings": 572
   },
   {
     "suite": "layered",
@@ -176,8 +176,8 @@
     "nodes": 52,
     "links": 137,
     "layers": 6,
-    "dummies": 68,
-    "crossings": 607
+    "dummies": 74,
+    "crossings": 629
   },
   {
     "suite": "real",
@@ -185,7 +185,7 @@
     "nodes": 48,
     "links": 68,
     "layers": 8,
-    "dummies": 63,
-    "crossings": 76
+    "dummies": 56,
+    "crossings": 52
   }
 ]

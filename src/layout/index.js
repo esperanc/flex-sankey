@@ -15,6 +15,12 @@ export { sankeyLayers } from "./layers.js";
 export { sankeyOptimalLayers } from "./optimal-layers.js";
 export { sankeyAddDummies, sankeyAddPathNavigation } from "./dummies.js";
 export { sankeyOrderNodes, sankeyOrderLayoutLinks } from "./ordering.js";
+export {
+  sankeyOrderNodesExact,
+  orderingProgram,
+  applyOrdering
+} from "./ordering-exact.js";
+export { sankeyCountCrossings, layerNeighbours } from "./crossings.js";
 export { bipartite } from "./bipartite.js";
 export { pSystem } from "./psystem.js";
 export {

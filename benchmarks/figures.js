@@ -50,7 +50,13 @@ function render({ data, hidden, joinDummies = false, marginLeft = 6 }) {
   const layout = sankeyAddDummies(
     sankeyLayers({ links: data, hidden }, { nodeAlign: "center" })
   );
-  sankeyOrderNodes(layout, { nsteps: 60, random: randomLcg(4) });
+  // The benchmark's own ordering settings (`layoutFlexSankey` in
+  // `libraries.js`): 40 passes at search seed 1. The manuscript reports one
+  // crossing count per dataset, and these panels are drawings of a benchmark
+  // dataset, so they have to be the ordering that count describes. They are
+  // also the third member of the three-library comparison set, whose other
+  // two panels come from `compare-figure.js` by way of `libraries.js`.
+  sankeyOrderNodes(layout, { nsteps: 40, random: randomLcg(1) });
   const geometry = sankeyGeometricLayout(layout, {
     size: height, whitespace: 0.32, margin: 10, joinDummies
   });
@@ -126,6 +132,9 @@ const hybridPalette = ordinalColorScale([
 function halfLayout(spec, seed, ranks, flowDirection) {
   const links = makeSyntheticSankeyData(spec, { randomSeed: seed, regularity: 0.1 });
   const layout = sankeyAddDummies(sankeyLayers({ links, ranks }));
+  // Not the benchmark's settings, deliberately: this figure's data is built
+  // here rather than taken from `benchmarks/datasets/`, so no reported number
+  // refers to it and there is nothing for it to agree with.
   sankeyOrderNodes(layout, { nsteps: 30, random: randomLcg(2) });
   const geometry = sankeyGeometricLayout(layout, { size: 380, minSep: 24 });
   return sankeyRenderLayout(geometry, {
