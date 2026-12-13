@@ -164,24 +164,40 @@ function panel(dx, kind, label, title) {
 panel(0, "stroked", "a", "a stroked centre line");
 panel(PANEL_W + GAP, "outline", "b", "the paired-B\\'ezier outline");
 
-// Point at the two problems in panel (a). These are annotation only and carry
-// no geometry: the tips were read off the rendered picture.
+// Point at the two problems in panel (a). The leader tips were read off the
+// rendered picture, so they carry no geometry. The dashed guide added below
+// them does, and is computed from the node coordinates rather than read off.
 /**
  * @param {number} x @param {number} y leader tip
- * @param {number} tx @param {number} ty label anchor
+ * @param {number} tx @param {number} ty leader origin
  * @param {string} text @param {string} anchor
+ * @param {number} [dy] label offset from the leader origin. Negative puts the
+ *   label above it, positive below. It has to clear the leader itself, which
+ *   is why it is not fixed.
  */
-const note = (x, y, tx, ty, text, anchor) => {
+const note = (x, y, tx, ty, text, anchor, dy = -6) => {
   out.push(
     `  \\draw[strokednote, line width=0.9\\strokedunit] (${tx},${ty}) -- (${x},${y});`
   );
+  // align=left so a label can be broken over two lines with \\ where the
+  // panel has no room for it on one.
   out.push(
-    `  \\node[font=\\footnotesize\\itshape, text=strokednote, anchor=${anchor}] ` +
-      `at (${tx},${ty - 6}) {${text}};`
+    `  \\node[font=\\footnotesize\\itshape, text=strokednote, align=left, anchor=${anchor}] ` +
+      `at (${tx},${ty + dy}) {${text}};`
   );
 };
 note(143, 166, 236, 120, "ribbons overlap", "west");
-note(132, 96, 8, 28, "breadth pinches", "west");
+// The lowest stroke leaves the source face at full breadth but leans at once,
+// so its lower side drops below the bottom of the node. Extending that bottom
+// edge as a dashed guide is what makes the spill legible: without it the
+// leader points at a boundary with nothing to have spilled past. The guide
+// comes from the node geometry above, not from the rendered picture.
+const sourceBottom = sourceCentre + total / 2;
+out.push(
+  `  \\draw[strokednote, line width=0.6\\strokedunit, ` +
+    `dash pattern=on 2pt off 2pt] (${x1},${sourceBottom}) -- (${x1 + 58},${sourceBottom});`
+);
+note(112, 168, 4, 250, "ribbon spills\\\\past the node", "west", 18);
 
 out.push(`\\end{tikzpicture}`);
 
