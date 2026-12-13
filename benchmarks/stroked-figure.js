@@ -1,10 +1,11 @@
 /**
- * Draws the two-panel figure contrasting a stroked centre line with the
+ * Draws the two-panel figure contrasting a dilated Bézier curve with the
  * paired-Bézier outline construction.
  *
- * A reviewer asked us to explain "stroked centre line" geometrically, or
- * failing that to show the problem and how the library resolves it. This is
- * that figure. Both panels use the same node pair, the same three ribbons and
+ * A reviewer asked us to explain the construction `d3-sankey` uses, which the
+ * previous revision called a "stroked centre line", geometrically, or failing
+ * that to show the problem and how the library resolves it. This is that
+ * figure. Both panels use the same node pair, the same three ribbons and
  * the same breadths. Only the construction differs, and both constructions
  * come from the library itself (`standardHorizontalPath` and
  * `outlinePathPoints`) rather than being redrawn by hand, so the figure
@@ -161,7 +162,7 @@ function panel(dx, kind, label, title) {
   out.push(`  \\end{scope}`);
 }
 
-panel(0, "stroked", "a", "a stroked centre line");
+panel(0, "stroked", "a", "a dilated B\\'ezier curve");
 panel(PANEL_W + GAP, "outline", "b", "the paired-B\\'ezier outline");
 
 // Point at the failure in panel (a). The tip was read off the rendered
