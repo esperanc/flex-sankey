@@ -11,7 +11,7 @@
  * cannot drift from the code it illustrates.
  *
  * The node pair is deliberately close along the flow direction and far apart
- * across it, which is the regime in which the two failures show.
+ * across it, which is the regime in which the failure shows.
  *
  * Output is a TikZ picture rather than SVG, for two reasons: no SVG-to-PDF
  * converter is needed, and every label is then set in the document's own type
@@ -164,40 +164,31 @@ function panel(dx, kind, label, title) {
 panel(0, "stroked", "a", "a stroked centre line");
 panel(PANEL_W + GAP, "outline", "b", "the paired-B\\'ezier outline");
 
-// Point at the two problems in panel (a). The leader tips were read off the
-// rendered picture, so they carry no geometry. The dashed guide added below
-// them does, and is computed from the node coordinates rather than read off.
+// Point at the failure in panel (a). The tip was read off the rendered
+// picture and carries no geometry.
+//
+// Only the overlap is labelled. A stroked ribbon does also stray outside its
+// node's vertical extent just past the face, but the amount scales with the
+// ribbon's half-breadth over the span between the nodes, which is 15/130 here
+// and leaves the lowest ribbon 3 px clear of the node bottom a tenth of the
+// way across. That is invisible at print size, so this figure does not show
+// it and must not claim to. The ribbon geometry demo at 2 ribbons, node size
+// 160, alignment 210 and node distance 140 does show it.
 /**
  * @param {number} x @param {number} y leader tip
- * @param {number} tx @param {number} ty leader origin
+ * @param {number} tx @param {number} ty label anchor
  * @param {string} text @param {string} anchor
- * @param {number} [dy] label offset from the leader origin. Negative puts the
- *   label above it, positive below. It has to clear the leader itself, which
- *   is why it is not fixed.
  */
-const note = (x, y, tx, ty, text, anchor, dy = -6) => {
+const note = (x, y, tx, ty, text, anchor) => {
   out.push(
     `  \\draw[strokednote, line width=0.9\\strokedunit] (${tx},${ty}) -- (${x},${y});`
   );
-  // align=left so a label can be broken over two lines with \\ where the
-  // panel has no room for it on one.
   out.push(
-    `  \\node[font=\\footnotesize\\itshape, text=strokednote, align=left, anchor=${anchor}] ` +
-      `at (${tx},${ty + dy}) {${text}};`
+    `  \\node[font=\\footnotesize\\itshape, text=strokednote, anchor=${anchor}] ` +
+      `at (${tx},${ty - 6}) {${text}};`
   );
 };
 note(143, 166, 236, 120, "ribbons overlap", "west");
-// The lowest stroke leaves the source face at full breadth but leans at once,
-// so its lower side drops below the bottom of the node. Extending that bottom
-// edge as a dashed guide is what makes the spill legible: without it the
-// leader points at a boundary with nothing to have spilled past. The guide
-// comes from the node geometry above, not from the rendered picture.
-const sourceBottom = sourceCentre + total / 2;
-out.push(
-  `  \\draw[strokednote, line width=0.6\\strokedunit, ` +
-    `dash pattern=on 2pt off 2pt] (${x1},${sourceBottom}) -- (${x1 + 58},${sourceBottom});`
-);
-note(112, 168, 4, 250, "ribbon spills\\\\past the node", "west", 18);
 
 out.push(`\\end{tikzpicture}`);
 
